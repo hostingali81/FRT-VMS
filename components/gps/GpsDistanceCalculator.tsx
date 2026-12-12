@@ -6,12 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form";
 
-type VehicleOption = {
+import type { VehicleStatus } from "@/lib/types";
+import { titleCase } from "@/lib/utils/format";
+
+export type GpsCalculatorVehicleOption = {
   vehicle_id: string;
   registration_no: string;
   frt_no: string | null;
   substation: string | null;
   gps_company: string | null;
+  status?: VehicleStatus;
 };
 
 // Matches getVehicleGpsDistanceAction's return shape without importing the
@@ -49,7 +53,7 @@ export function GpsDistanceCalculator({
   vehicles,
   action,
 }: {
-  vehicles: VehicleOption[];
+  vehicles: GpsCalculatorVehicleOption[];
   action: CalcAction;
 }) {
   // The searchable Select falls back to the first option when its value isn't a
@@ -154,6 +158,7 @@ export function GpsDistanceCalculator({
                   {vehicle.registration_no}
                   {vehicle.frt_no ? ` · ${vehicle.frt_no}` : ""}
                   {vehicle.substation ? ` · ${vehicle.substation}` : ""}
+                  {vehicle.status && vehicle.status !== "active" ? ` (${titleCase(vehicle.status)})` : ""}
                 </option>
               ))}
             </Select>

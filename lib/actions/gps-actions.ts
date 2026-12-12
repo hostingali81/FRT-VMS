@@ -18,7 +18,10 @@ import { syncFuelSegmentDistances, syncMonthlyGpsDistance } from "@/lib/gps-dist
  * the whole fleet, while circle/division incharge sync only the vehicles they can
  * edit, so they never touch another location's data.
  */
-export async function syncGpsMonthlyDistanceAction() {
+export async function syncGpsMonthlyDistanceAction(formData?: FormData) {
+  const rawReturnTo = formData?.get("returnTo");
+  const returnTo = rawReturnTo === "/gps-distance" ? "/gps-distance" : "/fuel";
+
   const profile = await requireProfile();
   if (!canCreateVehicle(profile)) {
     throw new Error("Unauthorized: you don't have permission to sync GPS distance");
@@ -34,7 +37,7 @@ export async function syncGpsMonthlyDistanceAction() {
       (vehicle) => vehicle.status !== "removed" && canEditVehicle(profile, vehicle, lookups),
     );
     if (editable.length === 0) {
-      redirect("/fuel?msync=error&reason=" + encodeURIComponent("You don't have any vehicles to sync"));
+      redirect(`${returnTo}?msync=error&reason=` + encodeURIComponent("You don't have any vehicles to sync"));
     }
     allowedIds = new Set(editable.map((vehicle) => vehicle.vehicle_id));
   }
@@ -46,11 +49,12 @@ export async function syncGpsMonthlyDistanceAction() {
   const seg = await syncFuelSegmentDistances(allowedIds);
 
   revalidatePath("/fuel");
+  revalidatePath("/gps-distance");
   if (!result.ok) {
-    redirect("/fuel?msync=error&reason=" + encodeURIComponent(result.reason ?? "unknown error"));
+    redirect(`${returnTo}?msync=error&reason=` + encodeURIComponent(result.reason ?? "unknown error"));
   }
   redirect(
-    `/fuel?msync=ok&vehicles=${result.vehicles}&months=${result.months}&failed=${result.failed + seg.failed}` +
+    `${returnTo}?msync=ok&vehicles=${result.vehicles}&months=${result.months}&failed=${result.failed + seg.failed}` +
       `&segments=${seg.segments}&from=${encodeURIComponent(result.from ?? "")}&to=${encodeURIComponent(result.to ?? "")}`,
   );
 }

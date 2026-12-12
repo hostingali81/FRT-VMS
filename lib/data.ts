@@ -376,22 +376,22 @@ export async function getGpsDistanceHistory(vehicleId: string, profile?: UserPro
   return (data ?? []) as GpsDistanceMonth[];
 }
 
-/** Monthly GPS distance for every vehicle in a given month (for the fuel dashboard KM column). */
+/** Monthly GPS distance for every vehicle in a given month (for the fuel & GPS dashboards). */
 export const getGpsDistanceForMonth = cache(
-  async (yearMonth: string): Promise<{ vehicle_id: string; distance_km: number }[]> => {
+  async (yearMonth: string): Promise<{ vehicle_id: string; distance_km: number; synced_at: string }[]> => {
     const supabase = createSupabaseAdminClient();
     if (!supabase) return [];
 
     const { data, error } = await supabase
       .from("vehicle_gps_distance")
-      .select("vehicle_id,distance_km")
+      .select("vehicle_id,distance_km,synced_at")
       .eq("year_month", yearMonth);
 
     if (error) {
       console.error("[data.ts] getGpsDistanceForMonth failed:", error.message);
       return [];
     }
-    return (data ?? []) as { vehicle_id: string; distance_km: number }[];
+    return (data ?? []) as { vehicle_id: string; distance_km: number; synced_at: string }[];
   },
 );
 
